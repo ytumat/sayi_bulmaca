@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sayi-tahmin-v6';
+const CACHE_NAME = 'sayi-tahmin-v7';
 const assets = [
   '/sayi_bulmaca/',
   '/sayi_bulmaca/index.html',
@@ -29,13 +29,20 @@ self.addEventListener('activate', (e) => {
       );
     })
   );
+  self.clients.claim();
 });
 
-// İstekleri yakalama
+// Önce internetten güncel halini çek, internet yoksa önbellekten aç
 self.addEventListener('fetch', (e) => {
   e.respondWith(
-    caches.match(e.request).then((cachedResponse) => {
-      return cachedResponse || fetch(e.request);
-    })
+    fetch(e.request)
+      .then((networkResponse) => {
+        const responseClone = networkResponse.clone();
+        caches.open(CACHE_NAME).then((cache) => {
+          cache.put(e.request, responseClone);
+        });
+        return networkResponse;
+      })
+      .catch(() => caches.match(e.request))
   );
 });
