@@ -43,7 +43,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 5px;
+      margin-bottom: 8px;
     }
     h1 {
       text-align: center;
@@ -67,6 +67,92 @@
     }
     .new-game-icon-btn:hover {
       background: #f1f3f5;
+    }
+    /* Mod Geçiş Sekmeleri */
+    .mode-tabs {
+      display: flex;
+      background: #f1f3f5;
+      padding: 3px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+    .mode-tab {
+      flex: 1;
+      padding: 7px;
+      font-size: 13px;
+      font-weight: bold;
+      border: none;
+      background: transparent;
+      color: #666;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .mode-tab.active {
+      background: white;
+      color: #007BFF;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+    }
+    /* Çok Oyunculu Oda Paneli */
+    .multi-panel {
+      display: none;
+      background: #f8f9fa;
+      border: 1px solid #e9ecef;
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+    .multi-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .multi-actions input {
+      flex: 1;
+      min-width: 0;
+      padding: 8px;
+      font-size: 15px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      text-align: center;
+      font-weight: bold;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    .btn-secondary {
+      background: #28a745;
+      font-size: 13px;
+      padding: 9px 10px;
+    }
+    .btn-secondary:hover {
+      background: #218838;
+    }
+    .btn-outline {
+      background: white;
+      color: #007BFF;
+      border: 1px solid #007BFF;
+      font-size: 13px;
+      padding: 8px 10px;
+    }
+    .btn-outline:hover {
+      background: #eef6ff;
+    }
+    .room-badge-bar {
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      background: #eef6ff;
+      border: 1px solid #b8daff;
+      color: #004085;
+      padding: 6px 10px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+    .room-code-text {
+      font-weight: bold;
+      font-size: 15px;
+      letter-spacing: 1px;
     }
     .intro-section {
       transition: all 0.3s ease;
@@ -99,7 +185,7 @@
       gap: 8px;
       margin-bottom: 10px;
     }
-    input[type="text"] {
+    input[type="text"]#guessInput {
       flex: 1;
       min-width: 0;
       font-size: 20px;
@@ -112,7 +198,7 @@
       outline: none;
       transition: border-color 0.2s;
     }
-    input[type="text"]:focus {
+    input[type="text"]#guessInput:focus {
       border-color: #007BFF;
     }
     button {
@@ -214,8 +300,28 @@
   <div class="container">
     <div class="header-group">
       <h1>Sayı Tahmin Oyunu</h1>
-      <!-- Sağ üst köşeye şık ve sade bir yeniden başlat / vazgeç butonu (ikon) -->
       <button class="new-game-icon-btn" id="headerResetBtn" title="Yeni Sayı / Vazgeç">🔄</button>
+    </div>
+
+    <!-- Mod Seçimi -->
+    <div class="mode-tabs" id="modeTabs">
+      <button class="mode-tab active" id="tabSolo">Tek Kişilik</button>
+      <button class="mode-tab" id="tabMulti">Çok Oyunculu</button>
+    </div>
+
+    <!-- Çok Oyunculu Kurulum / Katılım Paneli -->
+    <div class="multi-panel" id="multiPanel">
+      <div class="multi-actions">
+        <button class="btn-secondary" id="createRoomBtn">Oda Kur</button>
+        <input type="text" id="roomCodeInput" placeholder="Oda Kodu (Örn: 482-1)" maxlength="10" />
+        <button id="joinRoomBtn">Katıl</button>
+      </div>
+    </div>
+
+    <!-- Aktif Oda Bilgi Çubuğu -->
+    <div class="room-badge-bar" id="roomBadgeBar">
+      <span>Oda: <span class="room-code-text" id="activeRoomCode">---</span></span>
+      <button class="btn-outline" id="nextRoundHeaderBtn" style="padding: 4px 8px; font-size: 12px;">Sonraki Tur ➔</button>
     </div>
     
     <div class="intro-section" id="introSection">
@@ -241,13 +347,12 @@
           <span class="badge badge-sm badge-minus">−</span>
           <span style="color:#666; font-size:11px;">(1 doğru yerde, 2 yanlış yerde)</span>
         </div>
-<div class="help-row">
+        <div class="help-row">
           <span>• <strong>1222</strong> için:</span>
           <span class="badge badge-sm badge-plus">+</span>
-         <span class="badge badge-sm badge-plus">+</span>
+          <span class="badge badge-sm badge-plus">+</span>
           <span style="color:#666; font-size:11px;">(1 ve 2 doğru yerde)</span>
         </div>
-
       </div>
     </div>
 
@@ -260,7 +365,10 @@
   </div>
 
   <script>
-    let secretNumber = generateNumber();
+    let currentMode = 'solo'; // 'solo' | 'multi'
+    let roomBaseCode = '';
+    let roundNumber = 1;
+    let secretNumber = generateRandomNumber();
     let attempts = 0;
     
     const log = document.getElementById('log');
@@ -270,11 +378,47 @@
     const introSection = document.getElementById('introSection');
     const headerResetBtn = document.getElementById('headerResetBtn');
 
-    function generateNumber() {
+    // Çok oyunculu elementler
+    const tabSolo = document.getElementById('tabSolo');
+    const tabMulti = document.getElementById('tabMulti');
+    const multiPanel = document.getElementById('multiPanel');
+    const createRoomBtn = document.getElementById('createRoomBtn');
+    const joinRoomBtn = document.getElementById('joinRoomBtn');
+    const roomCodeInput = document.getElementById('roomCodeInput');
+    const roomBadgeBar = document.getElementById('roomBadgeBar');
+    const activeRoomCode = document.getElementById('activeRoomCode');
+    const nextRoundHeaderBtn = document.getElementById('nextRoundHeaderBtn');
+
+    // Tek kişilik rastgele sayı üretici
+    function generateRandomNumber() {
       let number = '';
       number += Math.floor(Math.random() * 9 + 1); 
       for (let i = 0; i < 3; i++) {
         number += Math.floor(Math.random() * 10); 
+      }
+      return number;
+    }
+
+    // Oda koduna göre herkesin cihazında birebir aynı sayıyı üreten deterministik fonksiyon
+    function generateSeededNumber(seedStr) {
+      let hash = 2166136261;
+      const cleanSeed = seedStr.trim().toUpperCase();
+      for (let i = 0; i < cleanSeed.length; i++) {
+        hash ^= cleanSeed.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+
+      function nextRand() {
+        hash += 0x6D2B79F5;
+        let t = Math.imul(hash ^ (hash >>> 15), 1 | hash);
+        t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      }
+
+      let number = '';
+      number += Math.floor(nextRand() * 9 + 1);
+      for (let i = 0; i < 3; i++) {
+        number += Math.floor(nextRand() * 10);
       }
       return number;
     }
@@ -311,6 +455,11 @@
     }
 
     function handleGuess() {
+      if (currentMode === 'multi' && !roomBaseCode) {
+        alert("Lütfen önce bir oda kurun veya oda kodunu girip Katıl'a basın.");
+        return;
+      }
+
       const guess = input.value.trim();
 
       if (guess.length !== 4 || !/^\d{4}$/.test(guess)) {
@@ -356,18 +505,98 @@
         
         const winDiv = document.createElement('div');
         winDiv.className = 'win-container';
-        winDiv.innerHTML = `
-          <div class="win-message">🎉 Tebrikler! ${attempts}. denemede buldunuz: ${secretNumber}</div>
-          <button id="restartBtn" style="width:100%; margin-bottom: 10px;">Yeniden Başlat</button>
-        `;
-        inputArea.parentNode.insertBefore(winDiv, log);
-
-        document.getElementById('restartBtn').addEventListener('click', resetGame);
+        
+        if (currentMode === 'multi') {
+          winDiv.innerHTML = `
+            <div class="win-message">🎉 Tebrikler! ${attempts}. denemede buldunuz: ${secretNumber}</div>
+            <button id="nextRoundWinBtn" style="width:100%; margin-bottom: 10px; background:#28a745;">Sonraki Tur (Tur ${roundNumber + 1})</button>
+          `;
+          inputArea.parentNode.insertBefore(winDiv, log);
+          document.getElementById('nextRoundWinBtn').addEventListener('click', startNextRound);
+        } else {
+          winDiv.innerHTML = `
+            <div class="win-message">🎉 Tebrikler! ${attempts}. denemede buldunuz: ${secretNumber}</div>
+            <button id="restartBtn" style="width:100%; margin-bottom: 10px;">Yeniden Başlat</button>
+          `;
+          inputArea.parentNode.insertBefore(winDiv, log);
+          document.getElementById('restartBtn').addEventListener('click', resetGame);
+        }
       }
 
       input.value = '';
       input.focus();
     }
+
+    // Sekme Geçişleri
+    tabSolo.addEventListener('click', () => {
+      if (currentMode === 'solo') return;
+      currentMode = 'solo';
+      roomBaseCode = '';
+      tabSolo.classList.add('active');
+      tabMulti.classList.remove('active');
+      multiPanel.style.display = 'none';
+      roomBadgeBar.style.display = 'none';
+      resetGame();
+    });
+
+    tabMulti.addEventListener('click', () => {
+      if (currentMode === 'multi') return;
+      currentMode = 'multi';
+      roomBaseCode = '';
+      tabMulti.classList.add('active');
+      tabSolo.classList.remove('active');
+      multiPanel.style.display = 'block';
+      roomBadgeBar.style.display = 'none';
+      clearBoard();
+    });
+
+    // Oda Kur
+    createRoomBtn.addEventListener('click', () => {
+      const randomBase = Math.floor(100 + Math.random() * 900); // 3 haneli kolay kod (100-999)
+      startMultiplayerRoom(String(randomBase), 1);
+    });
+
+    // Odaya Katıl
+    joinRoomBtn.addEventListener('click', () => {
+      const raw = roomCodeInput.value.trim();
+      if (!raw) {
+        alert("Lütfen oda kodunu girin.");
+        return;
+      }
+      const parts = raw.split('-');
+      const base = parts[0];
+      const round = parts.length > 1 && !isNaN(parseInt(parts[1])) ? parseInt(parts[1]) : 1;
+      startMultiplayerRoom(base, round);
+    });
+
+    roomCodeInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') joinRoomBtn.click();
+    });
+
+    function startMultiplayerRoom(base, round) {
+      roomBaseCode = base;
+      roundNumber = round;
+      const fullCode = `${roomBaseCode}-${roundNumber}`;
+      secretNumber = generateSeededNumber(fullCode);
+
+      multiPanel.style.display = 'none';
+      roomBadgeBar.style.display = 'flex';
+      activeRoomCode.textContent = fullCode;
+
+      clearBoard();
+      input.focus();
+    }
+
+    function startNextRound() {
+      startMultiplayerRoom(roomBaseCode, roundNumber + 1);
+    }
+
+    nextRoundHeaderBtn.addEventListener('click', () => {
+      if (attempts > 0 && !document.querySelector('.win-container')) {
+        if (!confirm("Bu turu bitirmeden sonraki tura geçmek istiyor musunuz?")) return;
+      }
+      startNextRound();
+    });
 
     button.addEventListener('click', handleGuess);
 
@@ -378,6 +607,16 @@
     });
 
     headerResetBtn.addEventListener('click', () => {
+      if (currentMode === 'multi') {
+        if (attempts > 0 && !confirm("Odadan çıkıp yeni oda ekranına dönmek istiyor musunuz?")) return;
+        roomBaseCode = '';
+        multiPanel.style.display = 'block';
+        roomBadgeBar.style.display = 'none';
+        roomCodeInput.value = '';
+        clearBoard();
+        return;
+      }
+
       if (attempts > 0 && !document.getElementById('restartBtn')) {
         if (!confirm("Mevcut oyunu bırakıp yeni sayıya geçmek istiyor musunuz?")) {
           return;
@@ -386,18 +625,19 @@
       resetGame();
     });
 
-    function resetGame() {
-      secretNumber = generateNumber();
+    function clearBoard() {
       attempts = 0;
       log.innerHTML = '';
-      
       introSection.style.display = 'block';
-
       const winMsg = document.querySelector('.win-container');
       if (winMsg) winMsg.remove();
-      
       inputArea.style.display = 'flex';
       input.value = '';
+    }
+
+    function resetGame() {
+      secretNumber = generateRandomNumber();
+      clearBoard();
       input.focus();
     }
 
