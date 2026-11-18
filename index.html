@@ -312,8 +312,8 @@
     <!-- Çok Oyunculu Kurulum / Katılım Paneli -->
     <div class="multi-panel" id="multiPanel">
       <div class="multi-actions">
-        <button class="btn-secondary" id="createRoomBtn">Oda Kur</button>
-        <input type="text" id="roomCodeInput" placeholder="Oda Kodu (Örn: 482-1)" maxlength="10" />
+        <button class="btn-secondary" id="createRoomBtn">Oda Kur</button>        
+        <input type="text" id="roomCodeInput" inputmode="numeric" pattern="[0-9\-]*" placeholder="Oda Kodu Giriniz" maxlength="10" style="text-transform: none;" />
         <button id="joinRoomBtn">Katıl</button>
       </div>
     </div>
