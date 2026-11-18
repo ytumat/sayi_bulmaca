@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sayi-tahmin-v7';
+const CACHE_NAME = 'sayi-tahmin-v8';
 const assets = [
   '/sayi_bulmaca/',
   '/sayi_bulmaca/index.html',
